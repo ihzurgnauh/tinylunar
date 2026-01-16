@@ -1,0 +1,49 @@
+{
+  "name": "tinylunar",
+  "version": "1.0.0-beta.2",
+  "description": "Extreme 16-bit binary compressed lunar calendar library.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "json:bin": "tsx scripts/json-to-bin.ts",
+    "gen:data": "tsx scripts/build-data.ts",
+    "build:data": "pnpm json:bin && pnpm gen:data",
+    "dev": "tsup --watch",
+    "build": "pnpm gen:data && tsup",
+    "test": "vitest run --reporter=verbose",
+    "test:dist": "pnpm build && vitest run -c vitest.config.dist.ts",
+    "release": "pnpm build && pnpm test:dist && npm publish"
+  },
+  "keywords": [
+    "lunar",
+    "calendar",
+    "chinese",
+    "binary",
+    "tiny"
+  ],
+  "author": "ihzurgnauh <zhiruhuang7@gmail.com>",
+  "license": "MIT",
+  "sideEffects": false,
+  "packageManager": "pnpm@10.24.0",
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "fflate": "^0.8.2",
+    "tsup": "^8.3.5",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}
