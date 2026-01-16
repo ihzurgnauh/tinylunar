@@ -1,6 +1,6 @@
 {
   "name": "tinylunar",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Extreme 16-bit binary compressed lunar calendar library.",
   "type": "module",
   "main": "./dist/index.cjs",
