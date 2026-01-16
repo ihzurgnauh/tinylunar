@@ -1,6 +1,6 @@
 # tinylunar
 
-![Node Support](https://img.shields.io/badge/node-%3E%3D16-blue.svg)![Browser Support](https://img.shields.io/badge/browser-ESM-blue.svg)![TypeScript](https://img.shields.io/badge/language-TypeScript-blue.svg)![License](https://img.shields.io/badge/license-MIT-green.svg)
+![Node Support](https://img.shields.io/badge/node-%3E%3D16-blue.svg) ![Browser Support](https://img.shields.io/badge/browser-ESM-blue.svg) ![TypeScript](https://img.shields.io/badge/language-TypeScript-blue.svg) ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 本库采用 16 位位字段打包（Bit-packing）协议，将 1901 年至 2100 年的农历数据存储为 143KB 的二进制格式（经 Deflate 压缩嵌入代码后约 50KB）。数据内置于包内，提供同步查询接口，具备 $O(1)$ 时间复杂度的检索性能。
 
@@ -91,18 +91,26 @@ console.log(monthData.length);    // 31
 console.log(monthData[0].lunar);  // 1号的农历数据
 ```
 
-## 返回对象结构 (LunarInfo)
+## 数据结构 (LunarInfo)
 
-| 属性              | 类型      | 说明                                      |
-| :---------------- | :-------- | :---------------------------------------- |
-| `day`             | `string`  | 星期。例：`星期五`                        |
-| `gregorian`       | `object`  | 公历对象，含 `year`, `month`, `date` 属性 |
-| `lunar.year`      | `string`  | 农历干支年。例：`戊寅`                    |
-| `lunar.month`     | `string`  | 农历月份。例：`正月` 或 `闰六月`          |
-| `lunar.date`      | `string`  | 农历日期。例：`初八`                      |
-| `lunar.leapMonth` | `boolean` | 是否为闰月                                |
-| `zodiac`          | `string`  | 生肖。例：`虎`                            |
-| `solarTerm`       | `string`  | 24 节气名称。无节气则为空字符串           |
+```typescript
+interface LunarInfo {
+  day: string;          // 星期。例："星期五"
+  gregorian: {
+    year: number;       // 公历年
+    month: number;      // 公历月 (1-12)
+    date: number;       // 公历日
+  };
+  lunar: {
+    year: string;       // 农历干支年。例："戊寅"
+    month: string;      // 农历月。例："正月" 或 "闰六月"
+    date: string;       // 农历日。例："初八"
+    leapMonth: boolean; // 是否为闰月
+  };
+  zodiac: string;       // 生肖。例："虎"
+  solarTerm: string;    // 24节气。无节气则为空字符串 ""
+}
+```
 
 ## 存储协议 (Binary Layout)
 

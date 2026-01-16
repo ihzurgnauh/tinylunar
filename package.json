@@ -1,7 +1,24 @@
 {
   "name": "tinylunar",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "description": "Extreme 16-bit binary compressed lunar calendar library.",
+  "license": "MIT",
+  "author": "ihzurgnauh <zhiruhuang7@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ihzurgnauh/tinylunar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ihzurgnauh/tinylunar/issues"
+  },
+  "homepage": "https://github.com/ihzurgnauh/tinylunar#readme",
+  "keywords": [
+    "lunar",
+    "calendar",
+    "chinese",
+    "binary",
+    "tiny"
+  ],
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -26,15 +43,6 @@
     "test:dist": "pnpm build && vitest run -c vitest.config.dist.ts",
     "release": "pnpm build && pnpm test:dist && npm publish"
   },
-  "keywords": [
-    "lunar",
-    "calendar",
-    "chinese",
-    "binary",
-    "tiny"
-  ],
-  "author": "ihzurgnauh <zhiruhuang7@gmail.com>",
-  "license": "MIT",
   "sideEffects": false,
   "packageManager": "pnpm@10.24.0",
   "dependencies": {},
@@ -45,5 +53,8 @@
     "tsx": "^4.21.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
   }
 }
