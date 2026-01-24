@@ -34,62 +34,103 @@ pnpm add tinylunar
 </script>
 ```
 
-## 接口说明
-
-本库默认导出单例对象 `lunisolar`。
-
-### `lunisolar.query()`
-
-统一查询接口，支持单日查询或指定月份的全月批量查询。
-
-#### 1. 查询模式
-
-| 模式         | 方法签名                              | 返回类型                |
-| :----------- | :------------------------------------ | :---------------------- |
-| **单日查询** | `lunisolar.query(date?, lang?)`       | `LunarInfo \| null`     |
-| **整月查询** | `lunisolar.query(year, month, lang?)` | `(LunarInfo \| null)[]` |
-
-#### 2. 参数详情
-
-| 参数    | 类型                       | 默认值       | 说明                                                         |
-| :------ | :------------------------- | :----------- | :----------------------------------------------------------- |
-| `date`  | `Date \| string \| number` | `new Date()` | 公历日期。支持 Date 对象、ISO 字符串 (YYYY-MM-DD) 或时间戳。 |
-| `year`  | `number`                   | -            | 公历年份，范围：1901 - 2100。                                |
-| `month` | `number`                   | -            | 公历月份，范围：1 - 12。                                     |
-| `lang`  | `'SC' \| 'TC'`             | `'SC'`       | 输出语言。`'SC'`: 简体中文, `'TC'`: 繁体中文。               |
+根据重构后的显式接口设计，我为您更新了 `README.md` 的接口说明部分。新的文档结构更加直观，详细列出了每个方法的职责、参数以及返回类型。
 
 ---
 
-### 3. 示例
+## 接口说明 (API Reference)
+
+本库默认导出单例对象 `lunisolar`，所有查询均为同步操作。
+
+### 1. 核心查询接口
+
+#### `lunisolar.query()`
+
+查询指定日期的详细农历信息。具备严格的日期合法性校验（如拦截非闰年的 2 月 29 日）。
+
+| 方法签名                                                   | 返回类型           |
+| :--------------------------------------------------------- | :----------------- |
+| `query(date?: Date | string | number, lang?: 'SC' | 'TC')` | `LunarInfo | null` |
+
+*   **date**: 可选。支持 `Date` 对象、ISO 字符串 (`YYYY-MM-DD`) 或时间戳。默认为当前系统时间。
+*   **lang**: 可选。输出语言，`'SC'` 为简体，`'TC'` 为繁体。默认为 `'SC'`。
+
+#### `lunisolar.queryMonth()`
+
+批量查询指定公历月份的整月数据。常用于日历组件的月视图渲染。
+
+| 方法签名                                                     | 返回类型               |
+| :----------------------------------------------------------- | :--------------------- |
+| `queryMonth(year: number, month: number, lang?: 'SC' | 'TC')` | `(LunarInfo | null)[]` |
+
+*   **year**: 必选。公历年份（1901 - 2100）。
+*   **month**: 必选。公历月份（1 - 12）。
+*   **返回值**: 包含该月所有天数的数组。数组索引 `i` 严格对应公历 `i + 1` 号。
+
+#### `lunisolar.queryYear()`
+
+批量查询指定公历年份的整年数据。
+
+| 方法签名                                      | 返回类型               |
+| :-------------------------------------------- | :--------------------- |
+| `queryYear(year: number, lang?: 'SC' | 'TC')` | `(LunarInfo | null)[]` |
+
+*   **year**: 必选。公历年份（1901 - 2100）。
+*   **返回值**: 包含全年天数的数组（平年 365 项，闰年 366 项）。
+
+---
+
+### 2. 工具接口
+
+#### `lunisolar.getSolarTerms()`
+
+获取指定公历年份全年的 24 节气日期表。
+
+| 方法签名                                          | 返回类型          |
+| :------------------------------------------------ | :---------------- |
+| `getSolarTerms(year: number, lang?: 'SC' | 'TC')` | `SolarTermItem[]` |
+
+*   **SolarTermItem 结构**: `{ name: string, date: { year, month, day }, lunar: string }`
+
+#### `lunisolar.getSupportRange()`
+
+获取当前二进制数据文件支持的公历年份范围。
+
+| 方法签名            | 返回类型                         |
+| :------------------ | :------------------------------- |
+| `getSupportRange()` | `{ start: number, end: number }` |
+
+---
+
+### 3. 代码示例
 
 #### 单日查询
 
 ```typescript
 import { lunisolar } from 'tinylunar';
 
-// 1. 当前日期
-const result = lunisolar.query();
-
-// 2. 指定日期字符串 (支持严格格式校验)
-const result = lunisolar.query('2026-02-17');
-
-// 3. 指定繁体输出
-const result = lunisolar.query('2026-02-17', 'TC');
+const info = lunisolar.query('2026-02-17', 'TC');
+console.log(info?.lunar.month); // "正月"
 ```
 
-#### 整月查询
-
-返回包含该月所有天数的数组，数组索引 `i` 对应公历 `i + 1` 号。
+#### 月度批量查询
 
 ```typescript
 import { lunisolar } from 'tinylunar';
 
-// 获取 2026 年 1 月全月数据
-const monthData = lunisolar.query(2026, 1);
-
-console.log(monthData.length);    // 31
-console.log(monthData[0].lunar);  // 1号的农历数据
+const days = lunisolar.queryMonth(2026, 1);
+console.log(days[0]?.lunar.date); // "十三" (对应 1月1日)
 ```
+
+#### 获取节气列表
+
+```typescript
+const terms = lunisolar.getSolarTerms(2025);
+const lichun = terms.find(t => t.name === '立春');
+// lichun.date -> { year: 2025, month: 2, day: 3 }
+```
+
+---
 
 ## 数据结构 (LunarInfo)
 
@@ -130,14 +171,6 @@ Bit | 15 | 14 13 12 11 10 | 9 |  8  7  6  5  4 |  3  2  1  0 |
 | **9**       | L     | Leap Flag | 闰月标志。1 为闰月，0 为正常月。 |
 | **8 - 4**   | Date  | 农历日期  | 取值 1-30。对应初一至三十。      |
 | **3 - 0**   | Month | 农历月份  | 取值 1-12。对应正月至腊月。      |
-
-## 算法推算 (Inference Logic)
-
-本库不直接存储星期、生肖和干支年，通过以下逻辑在查询时生成：
-
-1.  **跨年判定**：根据农历月份与公历月份的相对位置，自动识别春节分界点并纠偏农历年份，确保干支年切换准确。
-2.  **星期推算**：采用数学公式（Sakamoto 算法）实现，不依赖宿主环境的本地时区偏移。
-3.  **索引映射**：基于纠偏后的农历年份，通过 60 甲子和 12 生肖周期的模运算完成映射。
 
 ## 许可证
 
