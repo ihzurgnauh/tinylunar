@@ -3,7 +3,7 @@ import { D } from '../data/index';
 import { DICTS, YEAR_OFFSETS } from '../constants/index';
 import { LunarInfo, Language } from '../types/index';
 
-/** 内部持久化内存映射 */
+/** 内部持久化内存映射视图 */
 let _u16View: Uint16Array | null = null;
 let _metaStartYear = 0;
 let _metaEndYear = 0;
@@ -11,7 +11,7 @@ let _metaEndYear = 0;
 /**
  * @internal
  * 初始化核心二进制资产。
- * 采用单例懒加载模式，执行 Base64 解码与同步解压。
+ * 采用单例懒加载模式，执行数据解码与同步解压。
  */
 function _lazyInit(): void {
   if (_u16View) return;
@@ -60,27 +60,37 @@ const _getMD = (y: number, m: number): number => {
  */
 export class LunarCalendar {
   /**
-   * 位域解包与历法逻辑推算。
-   * 16-bit 协议布局：农历月(4b) | 农历日(5b) | 闰(1b) | 节气(5b) | 预留(1b)。
+   * 核心解析引擎：位域解包与历法逻辑推算
+   * 
+   * 位数据存储布局 (16-bit):
+   * [0-3位]   (4 bits): 农历月份索引 (1-12)
+   * [4-8位]   (5 bits): 农历日期索引 (1-30)
+   * [9位]     (1 bit) : 闰月标志位 (0:平月, 1:闰月)
+   * [10-14位] (5 bits): 节气索引 (0-24, 0代表无节气)
+   * 
+   * @private
    */
   #res(off: number, y: number, m: number, d: number, w: number, dict: any): LunarInfo {
     const bits = _u16View![off];
-    const lM = bits & 0x0F;
-    const lD = (bits >> 4) & 0x1F;
-    const isLp = (bits >> 9) & 1;
-    const sIdx = (bits >> 10) & 0x1F;
+
+    // 位运算拆解：提取各字段索引
+    const lM = bits & 0x0F;           // 农历月
+    const lD = (bits >> 4) & 0x1F;    // 农历日
+    const isLp = (bits >> 9) & 1;     // 闰月标志
+    const sIdx = (bits >> 10) & 0x1F; // 节气索引
 
     /**
-     * 农历年首判定：
-     * 春节为农历年分界点。若公历年初（1-2月）解析出农历年尾月份（11-12月），
-     * 则判定春节未到，农历年份归属于公历前一年。
+     * 逻辑推算：农历年首判定
+     * 因春节日期波动，若公历年初（1-2月）解析出农历年尾月份（11-12月），
+     * 说明春节尚未到来，农历年份应归属于公历前一年。
      */
-    const gzY = (lM >= 11 && m <= 2) ? y - 1 : y;
+    const gzYear = (lM >= 11 && m <= 2) ? y - 1 : y;
 
     /** 
-     * 基于 1924年（甲子）的循环模运算，还原干支与生肖索引。
+     * 逻辑推算：干支与生肖索引
+     * 以 1924年(甲子) 为基准 0 索引，进行周期模运算还原。
      */
-    const gzIdx = ((gzY - 1924) % 60 + 60) % 60;
+    const gzIdx = ((gzYear - 1924) % 60 + 60) % 60;
 
     return {
       day: dict.WEEK[w],
@@ -97,7 +107,8 @@ export class LunarCalendar {
   }
 
   /**
-   * 验证日期字符串是否由于 Date 对象自动进位导致非法。
+   * 验证日期字符串合法性，拦截 JS Date 对象的自动进位穿透
+   * @private
    */
   #isValid(dObj: Date, raw: string): boolean {
     const y = dObj.getFullYear(), m = dObj.getMonth() + 1, d = dObj.getDate();
@@ -107,7 +118,10 @@ export class LunarCalendar {
     return r.includes(s) || r.includes(`${y}-${m}-${d}`);
   }
 
-  /** 单日查询实现 */
+  /**
+   * 内部单日查询实现
+   * @private
+   */
   #qDay(input: Date | string | number, lang: Language): LunarInfo | null {
     let dObj: Date;
     if (typeof input === 'string') {
@@ -128,7 +142,10 @@ export class LunarCalendar {
     return this.#res(off, y, m, d, dObj.getDay(), DICTS[lang]);
   }
 
-  /** 整月批量查询实现 */
+  /**
+   * 内部整月批量查询实现
+   * @private
+   */
   #qMonth(y: number, m: number, lang: Language): (LunarInfo | null)[] {
     if (y < _metaStartYear || y > _metaEndYear || m < 1 || m > 12) return [];
 
@@ -139,34 +156,101 @@ export class LunarCalendar {
 
     const res = new Array(len);
     for (let d = 1; d <= len; d++) {
+      // 极致性能优化：利用数学算法计算星期，避免循环内分配 Date 对象
       res[d - 1] = this.#res(off + d - 1, y, m, d, _calcW(y, m, d), dict);
     }
     return res;
   }
 
   /**
-   * 查询农历信息
-   * 
-   * @param dateOrYear - 公历日期（Date/String/Number）或年份（Number）
-   * @param langOrMonth - 语言编码（'SC'|'TC'）或月份（Number）
-   * @param lang - 在月份查询模式下指定语言编码（'SC'|'TC'）
-   * 
-   * @example
-   * lunisolar.query('2025-01-29') // 查询单日
-   * lunisolar.query(2025, 1)      // 查询整月
+   * 内部整年批量查询实现
+   * @private
    */
-  public query(date?: Date | string | number, lang?: Language): LunarInfo | null;
-  public query(year: number, month: number, lang?: Language): (LunarInfo | null)[];
-  public query(a1: any = new Date(), a2?: any, a3: Language = 'SC'): any {
-    _lazyInit();
-    if (typeof a1 === 'number' && typeof a2 === 'number') {
-      return this.#qMonth(a1, a2, (a3 || 'SC') as Language);
+  #qYear(y: number, lang: Language): (LunarInfo | null)[] {
+    if (y < _metaStartYear || y > _metaEndYear) return [];
+
+    const dict = DICTS[lang];
+    const isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    const totalDays = isLeap ? 366 : 365;
+
+    // 极致优化：一次性分配全年数组空间
+    const results = new Array(totalDays);
+    let cursor = 0;
+
+    for (let m = 1; m <= 12; m++) {
+      const len = _getMD(y, m);
+      let off = YEAR_OFFSETS[y - _metaStartYear];
+      for (let i = 1; i < m; i++) off += _getMD(y, i);
+
+      for (let d = 1; d <= len; d++) {
+        results[cursor++] = this.#res(off + d - 1, y, m, d, _calcW(y, m, d), dict);
+      }
     }
-    return this.#qDay(a1, (a2 || 'SC') as Language);
+    return results;
+  }
+
+  /**
+   * 查询指定公历日期的详细农历信息
+   * @param date - 公历日期（Date对象/日期字符串/时间戳）
+   * @param lang - 输出语言编码 ('SC'|'TC')
+   */
+  public query(date: Date | string | number = new Date(), lang: Language = 'SC'): LunarInfo | null {
+    _lazyInit();
+    return this.#qDay(date, lang);
+  }
+
+  /**
+   * 批量查询指定公历月份的整月农历数据
+   * @param year - 公历年份 (1901-2100)
+   * @param month - 公历月份 (1-12)
+   * @param lang - 输出语言编码 ('SC'|'TC')
+   */
+  public queryMonth(year: number, month: number, lang: Language = 'SC'): (LunarInfo | null)[] {
+    _lazyInit();
+    return this.#qMonth(year, month, lang);
+  }
+
+  /**
+   * 批量查询指定公历年份的整年农历数据
+   * @param year - 公历年份 (1901-2100)
+   * @param lang - 输出语言编码 ('SC'|'TC')
+   */
+  public queryYear(year: number, lang: Language = 'SC'): (LunarInfo | null)[] {
+    _lazyInit();
+    return this.#qYear(year, lang);
+  }
+
+  /**
+   * 获取指定公历年份全年的 24 节气列表
+   * @param year - 公历年份 (1901-2100)
+   * @param lang - 输出语言编码 ('SC'|'TC')
+   */
+  public getSolarTerms(year: number, lang: Language = 'SC'): { name: string; date: { year: number; month: number; day: number }; lunar: string }[] {
+    _lazyInit();
+    // 显式调用私有批量方法，提高性能并解决类型推断告警
+    const yearData = this.#qYear(year, lang);
+    const terms = [];
+    for (let i = 0; i < yearData.length; i++) {
+      const d = yearData[i];
+      if (d && d.solarTerm) {
+        terms.push({
+          name: d.solarTerm,
+          date: { year: d.gregorian.year, month: d.gregorian.month, day: d.gregorian.date },
+          lunar: `${d.lunar.month}${d.lunar.date}`
+        });
+      }
+    }
+    return terms;
+  }
+
+  /**
+   * 获取当前二进制资产支持的年份范围
+   */
+  public getSupportRange(): { start: number; end: number } {
+    _lazyInit();
+    return { start: _metaStartYear, end: _metaEndYear };
   }
 }
 
-/**
- * 导出的单例实例
- */
+/** 导出的单例实例 */
 export const lunisolar = new LunarCalendar();
