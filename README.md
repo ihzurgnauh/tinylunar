@@ -2,7 +2,7 @@
 
 ![Node Support](https://img.shields.io/badge/node-%3E%3D16-blue.svg) ![Browser Support](https://img.shields.io/badge/browser-ESM-blue.svg) ![TypeScript](https://img.shields.io/badge/language-TypeScript-blue.svg) ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-本库采用 16 位位字段打包（Bit-packing）协议，将 1901 年至 2100 年的农历数据存储为 143KB 的二进制格式（经 Deflate 压缩嵌入代码后约 50KB）。数据内置于包内，提供同步查询接口，具备 $O(1)$ 时间复杂度的检索性能。
+本库采用 16 位位字段打包（Bit-packing）协议，将 1901 年至 2100 年的农历数据存储为 143KB 的二进制格式（经 Deflate 压缩嵌入代码后约 50KB）。数据内置于包内，提供同步查询接口，具备 O(1)时间复杂度的检索性能。
 
 ## 核心特性
 
@@ -48,59 +48,98 @@ pnpm add tinylunar
 
 查询指定日期的详细农历信息。具备严格的日期合法性校验（如拦截非闰年的 2 月 29 日）。
 
-| 方法签名                                                   | 返回类型           |
-| :--------------------------------------------------------- | :----------------- |
-| `query(date?: Date | string | number, lang?: 'SC' | 'TC')` | `LunarInfo | null` |
+**方法签名**
 
-*   **date**: 可选。支持 `Date` 对象、ISO 字符串 (`YYYY-MM-DD`) 或时间戳。默认为当前系统时间。
-*   **lang**: 可选。输出语言，`'SC'` 为简体，`'TC'` 为繁体。默认为 `'SC'`。
+```typescript
+query(date?: Date | string | number, lang?: 'SC' | 'TC'): LunarInfo | null
+```
+
+**参数说明**
+
+| 参数名 | 是否必选 | 说明                                                         |
+| ------ | -------- | ------------------------------------------------------------ |
+| date   | 否       | 支持 `Date` 对象、ISO 字符串（YYYY-MM-DD）或时间戳，默认为当前系统时间 |
+| lang   | 否       | 输出语言：SC（简体），TC（繁体），默认 SC                    |
+
+------
 
 #### `lunisolar.queryMonth()`
 
-批量查询指定公历月份的整月数据。常用于日历组件的月视图渲染。
+批量查询指定公历月份的整月数据，适用于日历月视图渲染。
 
-| 方法签名                                                     | 返回类型               |
-| :----------------------------------------------------------- | :--------------------- |
-| `queryMonth(year: number, month: number, lang?: 'SC' | 'TC')` | `(LunarInfo | null)[]` |
+**方法签名**
 
-*   **year**: 必选。公历年份（1901 - 2100）。
-*   **month**: 必选。公历月份（1 - 12）。
-*   **返回值**: 包含该月所有天数的数组。数组索引 `i` 严格对应公历 `i + 1` 号。
+```typescript
+queryMonth(year: number, month: number, lang?: 'SC' | 'TC'): (LunarInfo | null)[]
+```
+
+**参数说明**
+
+| 参数名 | 是否必选 | 说明                    |
+| ------ | -------- | ----------------------- |
+| year   | 是       | 公历年份（1901 - 2100） |
+| month  | 是       | 公历月份（1 - 12）      |
+| lang   | 否       | 输出语言，默认 SC       |
+
+**返回值说明**
+
+- 返回数组长度等于当月天数
+- 数组索引 `i` 对应公历 `i + 1` 日
+
+------
 
 #### `lunisolar.queryYear()`
 
 批量查询指定公历年份的整年数据。
 
-| 方法签名                                      | 返回类型               |
-| :-------------------------------------------- | :--------------------- |
-| `queryYear(year: number, lang?: 'SC' | 'TC')` | `(LunarInfo | null)[]` |
+**方法签名**
 
-*   **year**: 必选。公历年份（1901 - 2100）。
-*   **返回值**: 包含全年天数的数组（平年 365 项，闰年 366 项）。
+```typescript
+queryYear(year: number, lang?: 'SC' | 'TC'): (LunarInfo | null)[]
+```
 
----
+**参数说明**
+
+| 参数名 | 是否必选 | 说明                    |
+| ------ | -------- | ----------------------- |
+| year   | 是       | 公历年份（1901 - 2100） |
+| lang   | 否       | 输出语言，默认 SC       |
+
+------
 
 ### 2. 工具接口
 
 #### `lunisolar.getSolarTerms()`
 
-获取指定公历年份全年的 24 节气日期表。
+获取指定公历年份全年的 24 节气列表。
 
-| 方法签名                                          | 返回类型          |
-| :------------------------------------------------ | :---------------- |
-| `getSolarTerms(year: number, lang?: 'SC' | 'TC')` | `SolarTermItem[]` |
+**方法签名**
 
-*   **SolarTermItem 结构**: `{ name: string, date: { year, month, day }, lunar: string }`
+```typescript
+getSolarTerms(year: number, lang?: 'SC' | 'TC'): SolarTermItem[]
+```
+
+**SolarTermItem 结构**
+
+```typescript
+{
+  name: string;
+  date: { year: number; month: number; day: number };
+  lunar: string;
+}
+```
+
+------
 
 #### `lunisolar.getSupportRange()`
 
-获取当前二进制数据文件支持的公历年份范围。
+获取当前数据文件支持的公历年份范围。
 
-| 方法签名            | 返回类型                         |
-| :------------------ | :------------------------------- |
-| `getSupportRange()` | `{ start: number, end: number }` |
+**方法签名**
 
----
+```typescript
+getSupportRange(): { start: number; end: number }
+```
 
 ### 3. 代码示例
 
