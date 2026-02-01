@@ -1,6 +1,6 @@
 {
   "name": "tinylunar",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Extreme 16-bit binary compressed lunar calendar library.",
   "license": "MIT",
   "author": "ihzurgnauh <zhiruhuang7@gmail.com>",
