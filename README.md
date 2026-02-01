@@ -34,8 +34,6 @@ pnpm add tinylunar
 </script>
 ```
 
-根据重构后的显式接口设计，我为您更新了 `README.md` 的接口说明部分。新的文档结构更加直观，详细列出了每个方法的职责、参数以及返回类型。
-
 ---
 
 ## 接口说明 (API Reference)
@@ -46,7 +44,7 @@ pnpm add tinylunar
 
 #### `lunisolar.query()`
 
-查询指定日期的详细农历信息。具备严格的日期合法性校验（如拦截非闰年的 2 月 29 日）。
+查询指定日期的详细农历信息。
 
 **方法签名**
 
@@ -65,7 +63,7 @@ query(date?: Date | string | number, lang?: 'SC' | 'TC'): LunarInfo | null
 
 #### `lunisolar.queryMonth()`
 
-批量查询指定公历月份的整月数据，适用于日历月视图渲染。
+批量查询指定公历月份的整月数据。
 
 **方法签名**
 
